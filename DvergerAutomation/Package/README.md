@@ -1,6 +1,6 @@
-# DvergerAutomation
+# Dvergr Automation
 
-Dverger Automation is about making your experience through the game less full of friction, without giving you a mobile automated vacuum.
+Dvergr Automation is about making your experience through the game less full of friction, without giving you a mobile automated vacuum.
 
 The goal of this mod is to add progressive automation for repetative tasks. Some of the automation will be expensive.
 But you will feel like you earned each improvement.
@@ -24,6 +24,7 @@ The autosorter can be upgraded with Surtling cores to increase its range. It has
 There is a front hopper on the machine that allows depositing items for it to store into chests. Items not sorted will be left in the inventory.
 Its **Deposit Selected** button moves your pack straight in. The **[C]** button beside it picks which kinds of item go, and whether your hotbar and
 quick slots (EquipmentAndQuickSlots, AzuExtendedPlayerInventory or ExtraSlots) are included. Equipped gear always stays on you.
+With Item Favorite Framework installed it also leaves your favorites alone and takes anything flagged as trash (see below).
 
 Carts and boats in range count as storage too, so you can craft straight out of the cart you just pulled up to the workshop. 
 They are only ever crafted from, never sorted into, and each can be turned off (`Craft From Carts`, `Craft From Boats`).
@@ -44,6 +45,8 @@ Built with the Hammer, in the **Crafting** category, near a **Forge** (Rrequirem
 The furnace hopper allows you to automatically process wood, and metals in nearby charcoal kilns, smelters and blast furnaces. It has a relatively short range.
 Other processing stations (windmills, spinning wheels, eitr refineries and modded ones) are left alone unless you turn them on: the **[C]** button beside its deposit button
 shows every type of station in range, and a click switches each one on or off for that hopper.
+Below the stations it lists what they convert (input » product), and a click switches each conversion on or off. Products are fed back in wherever a station takes them,
+so this is how a chain stops at an intermediate product you still want for crafting. Where two hoppers share a station, its product can still land in either one.
 But can be upgraded with up to 6 surtling cores. Configurably 1 core is required for it to turn on. Each core increase processing speed of managed furnaces/kilns.
 Bars and coal go into the hopper as soon as they are made. In multiplayer, the game running the hopper also takes over the stations it feeds, so every one of them keeps going.
 
@@ -74,7 +77,7 @@ The Lighter can provide fuel to any light source, or fire within range.
   smoke a fire does. Like a fire's, that smoke gathers under a roof, and with no way out it can choke nearby fires and smoke players
   out. The server setting `Physical Smoke` turns it off and leaves only the wisps.
 
-Its settings are under `Dverger Lighter`: range, seconds between passes, tank rows, physical smoke, and a list of pieces it should
+Its settings are under `Dvergr Lighter`: range, seconds between passes, tank rows, physical smoke, and a list of pieces it should
 never fuel (for example `piece_oven` or `piece_bathtub`).
 
 ### Seeking Table - Find and fetch from any chest
@@ -90,7 +93,7 @@ Built with the Hammer, in the **Crafting** category, near a **Black Forge** (req
 | Copper | 10 |
 | Refined eitr | 10 |
 
-A vortex of dverger magic the seeking table can retrieve items from anywhere in the nearby area.
+A vortex of dvergr magic the seeking table can retrieve items from anywhere in the nearby area.
 
 - **Search** by name or by words in an item's description. With Epic Loot installed, start with `@` to search enchantments,
   exactly as on the enchanting table: `@attack speed, fire` finds gear carrying both.
@@ -136,12 +139,25 @@ The grinder allows you to break down items and recover a fraction of their value
   Grinder down drops everything still queued, intact. The Autosorter never files anything into the results chest, but crafting
   from storage can draw from it.
 
-Its settings are under `Dverger Grinder`: base yield, yield and speed per core, seconds per item, hopper rows, queue size, results
+Its settings are under `Dvergr Grinder`: base yield, yield and speed per core, seconds per item, hopper rows, queue size, results
 chest rows, what enchanted items return, and a blacklist.
+
+### Leaving chests out
+
+Every chest, boat hold and cart has two small buttons beside its panel: the Autosorter's icon and the Seeking
+Table's. Click one to keep that machine away from the chest, and again to let it back. While it is kept away, its
+icon is greyed out and struck through.
+
+- With the Autosorter kept away, nothing is crafted or built from the chest and auto-store never files into it.
+- With the Seeking Table kept away, the chest is left out of every Seeking Table's list.
+- The setting belongs to the chest, so it holds for every player, and anyone who can open the chest can change it.
+- A button is hidden while the server has its machine turned off. The Hopper's, Lighter's and Grinder's own storage
+  have no buttons.
 
 ### Respects locks and wards
 
-A chest is only linked if you could open it yourself.
+A chest is only linked if you could open it yourself. Treasure chests found out in the world, Epic
+Loot's treasure-map chests included, are never linked: nothing is taken from them or filed into them.
 
 A chest that another player has open stays theirs - it is never pulled out from under them. Crafting
 and building still count what is in it and can spend from it: the player who has it open takes the
@@ -193,7 +209,7 @@ tank still stay one player at a time.
 
 ### Epic Loot support (optional)
 
-If [Epic Loot](https://thunderstore.io/c/valheim/p/RandyKnapp/EpicLoot/) is installed, DvergerAutomation
+If [Epic Loot](https://thunderstore.io/c/valheim/p/RandyKnapp/EpicLoot/) is installed, Dvergr Automation
 registers itself with it properly rather than patching around it:
 
 - **The enchanting table draws from linked chests.** Runestones, shards and dust stay in storage
@@ -208,14 +224,35 @@ registers itself with it properly rather than patching around it:
 
 Epic Loot is a soft dependency: not having it installed changes nothing.
 
+### Item Favorite Framework support (optional)
+
+If [Item Favorite Framework](https://thunderstore.io/c/valheim/p/MidnightMods/ItemFavoriteFramework/) is installed,
+the deposit buttons respect the items you mark with it:
+
+- **Favorites stay on you.** Deposit Selected leaves favorited items, and anything in a favorited slot, in your pack.
+  The **Favorites** switch in its **[C]** filter lets them go, filtered like everything else. The Furnace Hopper's
+  deposit button always leaves them.
+- **Trash goes in.** Deposit Selected takes anything flagged as trash, whatever the [C] filter keeps, from your hotbar
+  and quick slots too, and the Autosorter files it away. Equipped gear still stays on you. The **Trash** switch turns
+  this off.
+
+Item Favorite Framework is optional: mod managers install it alongside Dvergr Automation, but without it everything
+works as before.
+
 ## Installation (manual)
 
 1. Install [BepInEx](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) and
    [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/).
 2. Drop `DvergerAutomation.dll` into `<Valheim>/BepInEx/plugins/`.
+3. Optionally, install [Item Favorite Framework](https://thunderstore.io/c/valheim/p/MidnightMods/ItemFavoriteFramework/).
 
 **Multiplayer:** every player on the server needs the mod, and versions must match on major and minor.
 The Autosorter's settings are server-authoritative and only admins can change them.
+
+<!--
+AI_Assisted_Creation: This assembly was partially or fully created with the assistance of generative AI (Claude Code, using Anthropic's Claude models).
+AI_Model_Vendor: Anthropic
+-->
 
 ---
 

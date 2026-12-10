@@ -18,7 +18,9 @@ namespace DvergerAutomation {
     /// refinery and plenty of modded stations use the same component too. Each hopper links only the
     /// station types it targets - <see cref="DefaultTargets"/> until a player picks otherwise in its [C]
     /// popup (<see cref="HopperTargetPanel"/>). The choice is saved on the hopper's ZDO, so every player
-    /// sees and services the same set.
+    /// sees and services the same set. The same popup turns single conversions off
+    /// (<see cref="ConversionOn"/>): product is fed back in wherever a station takes it, so without that
+    /// a chain always runs to its last step, even when the step before is what the player wants.
     ///
     /// Every item move happens on one client: the one that owns the hopper, and only for stations it
     /// also owns. It asks for the rest, so the stations follow the hopper. See
@@ -59,6 +61,14 @@ namespace DvergerAutomation {
 
         // The stored target list, parsed. Re-parsed only when the raw string changes.
         private readonly NameSet targets = new NameSet();
+
+        // ZDO key holding the conversions this hopper does not run, as comma-separated ConversionKeys.
+        // Absent or empty, it runs every conversion its stations have - so one a mod adds later starts on.
+        private const string ConversionsOffKey = "DA_hopper_conv_off";
+        // Longer than any real pair of prefab names; a request past it is not one the popup sent.
+        private const int MaxConversionKeyLength = 128;
+
+        private readonly NameSet offConversions = new NameSet();
 
         private ZNetView nview;
         private Piece piece;
@@ -120,6 +130,7 @@ namespace DvergerAutomation {
 
             if (IsLive) {
                 nview.Register<string, bool>("DA_HopperTargetRequest", RPC_TargetRequest);
+                nview.Register<string, bool>("DA_HopperConversionRequest", RPC_ConversionRequest);
                 // Refresh visuals shortly after load (and periodically) so a late ZDO sync still lights up.
                 InvokeRepeating(nameof(UpdateVisuals), 1f, 4f);
             }
@@ -320,6 +331,46 @@ namespace DvergerAutomation {
             SafeScan();
         }
 
+        // ---- conversions ----------------------------------------------------
+
+        /// <summary>
+        /// The name a conversion's on/off choice is stored under: input and product prefab, so a mod that
+        /// changes what a station makes from an input gives it a new conversion, which starts on.
+        /// </summary>
+        internal static string ConversionKey(string from, string to) => from + ">" + (to ?? "");
+
+        /// <summary>The stored list of conversions this hopper does not run, raw, for the popup to compare.</summary>
+        internal string ConversionsOff =>
+            nview != null && nview.IsValid() ? nview.GetZDO().GetString(ConversionsOffKey, "") : "";
+
+        /// <summary>Whether this hopper feeds stations for the given conversion (see <see cref="ConversionKey"/>).</summary>
+        internal bool ConversionOn(string key) {
+            return !offConversions.Contains(ConversionsOff, key);
+        }
+
+        /// <summary>
+        /// Turns one conversion on or off for this hopper, asked of the owner like a target, so the list has
+        /// a single writer. Lets a chain stop part way: with flour to bread off, flour stays in the store.
+        /// </summary>
+        internal void RequestConversion(string key, bool on) {
+            if (nview == null || !nview.IsValid() || string.IsNullOrEmpty(key)) { return; }
+            nview.InvokeRPC("DA_HopperConversionRequest", key, on);
+        }
+
+        private void RPC_ConversionRequest(long sender, string key, bool on) {
+            if (nview == null || !nview.IsValid() || !nview.IsOwner()) { return; }
+            if (string.IsNullOrEmpty(key) || key.Length > MaxConversionKeyLength) { return; }
+            if (key.IndexOf('>') < 0 || key.IndexOf(',') >= 0) { return; }
+            if (ConversionOn(key) == on) { return; }
+
+            // ConversionOn has just brought the parsed set up to date with the ZDO.
+            List<string> next = new List<string>(offConversions.Parsed(ConversionsOff));
+            if (on) { next.Remove(key); } else { next.Add(key); }
+            next.Sort(StringComparer.Ordinal);
+            // Read on every pass, so the next one follows it; linking does not change.
+            nview.GetZDO().Set(ConversionsOffKey, string.Join(",", next));
+        }
+
         // ---- the deposit button ---------------------------------------------
 
         // The configured intake, as shared names. Null means "not built yet".
@@ -415,8 +466,10 @@ namespace DvergerAutomation {
             FlushFinished();
 
             int budget = Mathf.Max(1, ValConfig.HopperItemsPerTick.Value);
-            int moved = FeedOre(inv, budget);
-            moved += FeedFuel(inv, budget - moved);
+            // The conversions switched off, read once a pass rather than per item: usually none.
+            HashSet<string> off = offConversions.Parsed(ConversionsOff);
+            int moved = FeedOre(inv, budget, off);
+            moved += FeedFuel(inv, budget - moved, off);
 
             // Advance the round robin so the next tick starts at a different smelter.
             rotateStart = (rotateStart + 1) % ownedSmelters.Count;
@@ -451,13 +504,19 @@ namespace DvergerAutomation {
         /// the rounding of the boosted burn leaves a station a step short on its last item, it pauses
         /// until the next pass tops it up.
         /// </summary>
-        private int FeedFuel(Inventory inv, int budget) {
+        private int FeedFuel(Inventory inv, int budget, HashSet<string> off) {
             if (budget <= 0) { return 0; }
             int moved = 0;
             int count = ownedSmelters.Count;
             for (int i = 0; i < count && moved < budget; ++i) {
                 Smelter smelter = ownedSmelters[(rotateStart + i) % count];
                 if (smelter.m_maxFuel <= 0 || smelter.m_fuelItem == null) { continue; }
+                // A station that makes something from its fuel alone - the Frigid Kiln - is switched off in
+                // the [C] popup by not fuelling it: there is no input to hold back.
+                if (off.Count > 0 && smelter.m_maxOre <= 0) {
+                    HopperNetwork.Conversion made = HopperNetwork.FromFuel(smelter);
+                    if (made != null && off.Contains(made.Key)) { continue; }
+                }
 
                 // Measured once, before anything is added.
                 float fuel = smelter.GetFuel();
@@ -493,7 +552,7 @@ namespace DvergerAutomation {
             return Mathf.Max(1, queued * smelter.m_fuelPerProduct);
         }
 
-        private int FeedOre(Inventory inv, int budget) {
+        private int FeedOre(Inventory inv, int budget, HashSet<string> off) {
             if (budget <= 0) { return 0; }
             int moved = 0;
             int count = ownedSmelters.Count;
@@ -505,7 +564,7 @@ namespace DvergerAutomation {
                 int room = smelter.m_maxOre - smelter.GetQueueSize();
                 if (room <= 0) { continue; }
 
-                Dictionary<string, List<string>> feedable = HopperNetwork.Feedable(smelter);
+                Dictionary<string, List<HopperNetwork.Conversion>> feedable = HopperNetwork.Feedable(smelter);
                 bool fed = false;
                 // GetAllItems hands back the live backing list and emptied stacks drop out of it.
                 itemScratch.Clear();
@@ -513,10 +572,19 @@ namespace DvergerAutomation {
                 foreach (ItemDrop.ItemData item in itemScratch) {
                     if (room <= 0 || moved >= budget) { break; }
                     if (item == null || item.m_shared == null || item.m_dropPrefab == null) { continue; }
-                    if (!feedable.TryGetValue(item.m_shared.m_name, out List<string> ores)) { continue; }
+                    if (!feedable.TryGetValue(item.m_shared.m_name, out List<HopperNetwork.Conversion> conversions)) { continue; }
                     // The prefab name only once the shared name matched: reading it allocates.
                     string ore = item.m_dropPrefab.name;
-                    if (!ores.Contains(ore)) { continue; }
+                    HopperNetwork.Conversion conversion = null;
+                    foreach (HopperNetwork.Conversion candidate in conversions) {
+                        if (candidate.From == ore) {
+                            conversion = candidate;
+                            break;
+                        }
+                    }
+                    if (conversion == null) { continue; }
+                    // Switched off in the [C] popup: the item stays in the store, as an end product.
+                    if (off.Count > 0 && off.Contains(conversion.Key)) { continue; }
                     // Enchanted gear shares m_shared.m_name with its mundane counterpart. Never melt one.
                     if (EpicLootIntegration.IsProtectedItem(item)) { continue; }
 

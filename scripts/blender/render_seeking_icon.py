@@ -1,12 +1,13 @@
-"""Renders the Dverger Seeking Table's 256x256 build-menu icon from its .blend, as it looks in game.
+"""Renders the Dvergr Seeking Table's build-menu icon from its .blend, as it looks in game.
 
-blender -b <DvergerSeekingTable.blend> --factory-startup --python scripts/blender/render_seeking_icon.py -- <out png> <Substance texture dir>
+blender -b <DvergrSeekingTable.blend> --factory-startup --python scripts/blender/render_seeking_icon.py -- <out png> <texture dir> [size]
 
 Unity's icon exporter can't show this piece whole: the orb is particles, which a single editor render
 does not run, and the cores wear a stand-in for the vanilla Black Core Jotunn swaps in at runtime. So the
-icon is rendered here: the body with the Substance exports (DvergerSeekingTable_<set>_AlbedoTransparency.png),
-the runes lit in their painted colour, the orb as a glowing blue ball, and all four cores in, dark and
-glowing purple like vanilla's. Nothing is saved back to the .blend. Use absolute paths.
+icon is rendered here: the body and the rune ring with their textures (DvergrSeekingTable_<material>_BaseColor
+.png), lit where their _Emission.png glows, the orb as a glowing blue ball, and all four cores in, dark and
+glowing purple like vanilla's. Nothing is saved back to the .blend. Use absolute paths. The size defaults to
+256, the icon's own.
 """
 import math
 import os
@@ -16,11 +17,13 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-out_png, tex_dir = sys.argv[sys.argv.index("--") + 1:][:2]
+args = sys.argv[sys.argv.index("--") + 1:]
+out_png, tex_dir = args[:2]
+size = int(args[2]) if len(args) > 2 else 256
 scene = bpy.context.scene
 
 
-def material(name, image=None, tint=(1, 1, 1), metallic=0.0, roughness=0.6, emission=None, strength=0.0):
+def material(name, image=None, glow=None, tint=(1, 1, 1), metallic=0.0, roughness=0.6, emission=None, strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -28,19 +31,21 @@ def material(name, image=None, tint=(1, 1, 1), metallic=0.0, roughness=0.6, emis
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Base Color"].default_value = (*tint, 1)
-    if image and os.path.exists(image):
+    if image:
         node = nt.nodes.new("ShaderNodeTexImage")
         node.image = bpy.data.images.load(image)
         nt.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
-        if emission is not None:
-            # The glow is the painted colour times the tint, as BuildSeekingTablePrefab sets it up.
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = 'RGBA'
-            mix.blend_type = 'MULTIPLY'
-            mix.inputs["Factor"].default_value = 1.0
-            mix.inputs["B"].default_value = (*emission, 1)
-            nt.links.new(node.outputs["Color"], mix.inputs["A"])
-            nt.links.new(mix.outputs["Result"], bsdf.inputs["Emission Color"])
+    if glow and emission is not None:
+        # The glow map times the tint, as BuildSeekingTablePrefab sets it up.
+        node = nt.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(glow)
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = 'RGBA'
+        mix.blend_type = 'MULTIPLY'
+        mix.inputs["Factor"].default_value = 1.0
+        mix.inputs["B"].default_value = (*emission, 1)
+        nt.links.new(node.outputs["Color"], mix.inputs["A"])
+        nt.links.new(mix.outputs["Result"], bsdf.inputs["Emission Color"])
     elif emission is not None:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1)
     if emission is not None:
@@ -48,14 +53,15 @@ def material(name, image=None, tint=(1, 1, 1), metallic=0.0, roughness=0.6, emis
     return m
 
 
-painted = {
-    "Stone": material("icon_Stone", os.path.join(tex_dir, "DvergerSeekingTable_Stone_AlbedoTransparency.png"), roughness=0.85),
-    "Metal": material("icon_Metal", os.path.join(tex_dir, "DvergerSeekingTable_Metal_AlbedoTransparency.png"), metallic=0.8, roughness=0.4),
-    "Runes": material("icon_Runes", os.path.join(tex_dir, "DvergerSeekingTable_Runes_AlbedoTransparency.png"),
-                      emission=(0.12, 0.35, 1.0), strength=1.2),
-}
+def textured(name):
+    prefix = os.path.join(tex_dir, "DvergrSeekingTable_" + name)
+    return material("icon_" + name, prefix + "_BaseColor.png", prefix + "_Emission.png", roughness=0.8,
+                    emission=(0.12, 0.35, 1.0), strength=1.2)
+
+
+painted = {"Body": textured("Body"), "Runes": textured("Runes")}
 # Vanilla's BlackCore_mat: near black, emission (2.67, 0, 1.05).
-core = material("icon_BlackCore", None, (0.03, 0.03, 0.04), roughness=0.3, emission=(1.0, 0.0, 0.39), strength=1.2)
+core = material("icon_BlackCore", tint=(0.03, 0.03, 0.04), roughness=0.3, emission=(1.0, 0.0, 0.39), strength=1.2)
 
 for ob in scene.objects:
     if ob.type != 'MESH':
@@ -78,13 +84,13 @@ bm.to_mesh(mesh)
 bm.free()
 for poly in mesh.polygons:
     poly.use_smooth = True
-mesh.materials.append(material("icon_Orb", None, (0.02, 0.12, 0.45), emission=(0.08, 0.38, 1.0), strength=1.6))
+mesh.materials.append(material("icon_Orb", tint=(0.02, 0.12, 0.45), emission=(0.08, 0.38, 1.0), strength=1.6))
 orb = bpy.data.objects.new("icon_orb", mesh)
 orb.location = (0, 0, orb_z)
 scene.collection.objects.link(orb)
 
 scene.render.engine = 'BLENDER_EEVEE'
-scene.render.resolution_x = scene.render.resolution_y = 256
+scene.render.resolution_x = scene.render.resolution_y = size
 scene.render.film_transparent = True
 world = bpy.data.worlds.new("IconWorld")
 scene.world = world

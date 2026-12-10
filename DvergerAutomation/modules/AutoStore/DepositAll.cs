@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using ItemFavoriteFrameworkAPI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,7 +19,12 @@ namespace DvergerAutomation {
     ///  - the Hopper's storage takes only what its stations actually consume - the prefabs listed in
     ///    Hopper Deposit Items, which defaults to the wood a kiln burns and every ore a smelter or blast
     ///    furnace melts. There is no sort step; the Hopper feeds itself from what is inside it. Its [C]
-    ///    (<see cref="HopperTargetPanel"/>) picks which stations it services, not what is deposited.
+    ///    (<see cref="HopperTargetPanel"/>) picks which stations it services and which conversions it
+    ///    runs, not what is deposited.
+    ///
+    /// With Item Favorite Framework installed, both buttons leave the player's favorites alone (the
+    /// Sorter's [C] can let them go), and the Sorter's always takes what the player flagged as trash.
+    /// Without it every mark query answers false and neither rule ever applies.
     ///
     /// The button takes over the slot vanilla's Place stacks button occupies, and its controller binding,
     /// and hides it for as long as one of our containers is open. Ordinary chests are untouched and keep
@@ -174,14 +180,24 @@ namespace DvergerAutomation {
             if (tooltip == null) { return; }
 
             string text = Localization.instance.Localize(hopper ? "$DA_deposit_hopper_desc" : "$DA_deposit_selected_desc");
-            if (!hopper) {
+            bool favorites = ItemFavorites.IsLoaded();
+            if (hopper) {
+                if (favorites) { text += "\n" + Localization.instance.Localize("$DA_deposit_favorites_kept"); }
+            } else {
                 // The item categories are on show in the filter itself; the tooltip only spells out the
-                // two choices that decide whether the player's working set is touched at all.
+                // choices that decide whether the player's working set is touched at all.
                 text += "\n" + Localization.instance.Localize(ValConfig.DepositIncludeHotbar.Value
                     ? "$DA_deposit_hotbar_in" : "$DA_deposit_hotbar_kept");
                 if (InventorySlotsIntegration.Active) {
                     text += "\n" + Localization.instance.Localize(ValConfig.DepositIncludeQuickSlots.Value
                         ? "$DA_deposit_quickslots_in" : "$DA_deposit_quickslots_kept");
+                }
+                if (favorites) {
+                    text += "\n" + Localization.instance.Localize(ValConfig.DepositIncludeFavorites.Value
+                        ? "$DA_deposit_favorites_in" : "$DA_deposit_favorites_kept");
+                    if (ValConfig.DepositAlwaysTrash.Value) {
+                        text += "\n" + Localization.instance.Localize("$DA_deposit_trash_in");
+                    }
                 }
             }
 
@@ -307,32 +323,51 @@ namespace DvergerAutomation {
             // the item, so a worn item filed into a chest leaves the player equipping thin air.
             if (item.m_equipped) { return false; }
 
-            return target == Target.Hopper ? HopperHub.TakesDeposit(item) : ShouldDepositSorter(item, slots);
+            if (target == Target.Hopper) {
+                // An Item Favorite Framework favorite, or whatever sits in a favorited slot. The Hopper's
+                // button has no filter to let these go, so it never takes them.
+                return !ItemFavorites.IsProtected(item) && HopperHub.TakesDeposit(item);
+            }
+            return ShouldDepositSorter(item, slots);
         }
 
         /// <summary>
         /// What the player selected in the filter: the categories they left lit, from the cells they let
         /// it reach. Everything held back here is either something the player is actively using or
-        /// something they told the mod to leave alone.
+        /// something they told the mod to leave alone - unless they flagged it as trash, which goes
+        /// whatever the filter keeps.
         /// </summary>
         private static bool ShouldDepositSorter(ItemDrop.ItemData item, InventorySlotsIntegration.Snapshot slots) {
             // The working set. The hotbar is row 0; quick and equipment slots are rows an inventory mod
             // carved out of the same grid. The first two are the player's call, equipment slots never are.
-            switch (slots.Classify(item)) {
+            InventorySlotsIntegration.SlotKind cell = slots.Classify(item);
+            if (cell == InventorySlotsIntegration.SlotKind.Reserved) { return false; }
+
+            // The same rule the sort itself follows: with Sort Magic Items off the AutoSorter does not
+            // handle enchanted gear, and depositing a legendary that the sort then refuses to file would
+            // just strand it in the box.
+            if (!ValConfig.SortMagicItems.Value && EpicLootIntegration.IsMagicItem(item)) { return false; }
+
+            // Item Favorite Framework's marks, read in one call. A favorite (or anything in a favorited
+            // slot) stays unless the player lets favorites go, and then it is filtered like the rest. Trash
+            // goes from anywhere in the pack, hotbar and quick slots included: flagging it was the player
+            // saying they do not want it. The framework never flags a favorite as trash, but a trash item can
+            // sit in a favorited slot, and the slot wins.
+            int marks = ItemFavorites.GetMarks(item);
+            if ((marks & (ItemFavorites.MarkItemFavorite | ItemFavorites.MarkSlotFavorite)) != 0) {
+                if (!ValConfig.DepositIncludeFavorites.Value) { return false; }
+            } else if ((marks & ItemFavorites.MarkTrash) != 0 && ValConfig.DepositAlwaysTrash.Value) {
+                return true;
+            }
+
+            switch (cell) {
                 case InventorySlotsIntegration.SlotKind.Hotbar:
                     if (!ValConfig.DepositIncludeHotbar.Value) { return false; }
                     break;
                 case InventorySlotsIntegration.SlotKind.QuickSlot:
                     if (!ValConfig.DepositIncludeQuickSlots.Value) { return false; }
                     break;
-                case InventorySlotsIntegration.SlotKind.Reserved:
-                    return false;
             }
-
-            // The same rule the sort itself follows: with Sort Magic Items off the AutoSorter does not
-            // handle enchanted gear, and depositing a legendary that the sort then refuses to file would
-            // just strand it in the box.
-            if (!ValConfig.SortMagicItems.Value && EpicLootIntegration.IsMagicItem(item)) { return false; }
 
             // Food is a property rather than a type - anything that fills a food slot - so it is its own
             // switch, and the only one that decides food. Going by ItemType would either miss food that

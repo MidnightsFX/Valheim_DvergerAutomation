@@ -23,6 +23,9 @@ namespace DvergerAutomation
     // button is pressed, long after every plugin has loaded, and declaring AzuEPI opts this assembly into its
     // load-time rewriter, which reloads any dependent plugin from bytes to redirect its API stubs.
     [BepInDependency(EquipmentAndQuickSlotsGUID, BepInDependency.DependencyFlags.SoftDependency)]
+    // Soft, and again for load order: Deposit Selected asks Item Favorite Framework what the player favorited
+    // or flagged as trash, and its shim looks the framework up once, on first use, for the whole session.
+    [BepInDependency(ItemFavoriteFrameworkAPI.ItemFavorites.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
     // Soft, so that when MultiUserChest is installed it has loaded by the time Awake here asks whether
     // it is there.
     [BepInDependency(MultiUserChestIntegration.MultiUserChestGUID, BepInDependency.DependencyFlags.SoftDependency)]
@@ -30,8 +33,8 @@ namespace DvergerAutomation
     internal class DvergerAutomation : BaseUnityPlugin
     {
         public const string PluginGUID = "MidngightsFX.DvergerAutomation";
-        public const string PluginName = "DvergerAutomation";
-        public const string PluginVersion = "0.12.4";
+        public const string PluginName = "DvergrAutomation";
+        public const string PluginVersion = "0.13.0";
         /// <summary>EquipmentAndQuickSlots' BepInEx plugin GUID, used for the soft dependency that orders load.</summary>
         internal const string EquipmentAndQuickSlotsGUID = "randyknapp.mods.equipmentandquickslots";
 
@@ -121,15 +124,15 @@ namespace DvergerAutomation
         }
 
         public void AddPieces() {
-            AddPiece("Dverger AutoSorter", "DA_Autosorter", "forge",
+            AddPiece("Dvergr AutoSorter", "DA_Autosorter", "forge",
                 ("Stone", 20), ("Bronze", 8), ("GreydwarfEye", 20), ("Ectoplasm", 4));
-            AddPiece("Dverger Hopper", "DA_ForgeHopper", "forge",
+            AddPiece("Dvergr Hopper", "DA_ForgeHopper", "forge",
                 ("Stone", 30), ("Iron", 12), ("Bronze", 8), ("Coal", 20));
-            AddPiece("Dverger Seeking Table", "DA_SeekingTable", "blackforge",
+            AddPiece("Dvergr Seeking Table", "DA_SeekingTable", "blackforge",
                 ("BlackMarble", 20), ("YggdrasilWood", 10), ("Copper", 10), ("Eitr", 10));
-            AddPiece("Dverger Grinder", "DA_Grinder", "blackforge",
+            AddPiece("Dvergr Grinder", "DA_Grinder", "blackforge",
                 ("Grausten", 20), ("FlametalNew", 10), ("Blackwood", 10), ("CharredCogwheel", 2));
-            AddPiece("Dverger Lighter", "DA_Lighter", "forge",
+            AddPiece("Dvergr Lighter", "DA_Lighter", "forge",
                 ("Silver", 10), ("Wood", 5), ("Coal", 40), ("Iron", 5));
         }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
@@ -21,7 +22,10 @@ namespace DvergerAutomation {
     /// </summary>
     internal static class StorageRegistry {
         internal enum Kind : byte {
-            /// <summary>Nothing the mod draws on: a tombstone, a creature's pack, anything that is not built storage.</summary>
+            /// <summary>
+            /// Nothing the mod draws on: a tombstone, a creature's pack, a treasure chest found out in the
+            /// world, anything that is not built storage.
+            /// </summary>
             Other,
             /// <summary>A built storage piece.</summary>
             Chest,
@@ -48,10 +52,14 @@ namespace DvergerAutomation {
             // The items bytes the inventory was last loaded from or saved as, when Known.
             internal byte[] Items;
             internal bool Known;
+            // The machines the chest was last seen kept away from.
+            internal StorageExclusion.Use Excluded;
         }
 
         private static readonly Dictionary<Container, Entry> Entries = new Dictionary<Container, Entry>();
         private static readonly List<Container> Live = new List<Container>();
+        // IsWorldLoot's answer for each prefab hash seen, so the name is read once per prefab, not per chest.
+        private static readonly Dictionary<int, bool> WorldLootByPrefab = new Dictionary<int, bool>();
 
         /// <summary>
         /// Moves every time a container is registered or found gone. A scan that saw one value has seen
@@ -59,9 +67,15 @@ namespace DvergerAutomation {
         /// </summary>
         internal static int Changes { get; private set; }
 
+        /// <summary>
+        /// Moves every time a loaded container is seen kept away from a different set of machines (see
+        /// <see cref="StorageExclusion"/>), so whatever linked or listed it knows to look again.
+        /// </summary>
+        internal static int ExclusionChanges { get; private set; }
+
         internal static void Register(Container container) {
             if (Entries.ContainsKey(container)) { return; }
-            Entry entry = new Entry();
+            Entry entry = new Entry { Excluded = StorageExclusion.Read(container.m_nview) };
             Classify(container, entry);
             Entries[container] = entry;
             Live.Add(container);
@@ -79,7 +93,27 @@ namespace DvergerAutomation {
             Vagon cart = container.m_wagon != null ? container.m_wagon : container.GetComponentInParent<Vagon>();
             if (Take(entry, cart, Kind.Vehicle)) { return; }
             if (Take(entry, container.GetComponentInParent<Ship>(), Kind.Vehicle)) { return; }
-            if (container.m_nview.GetComponent<Piece>() != null) { entry.Kind = Kind.Chest; }
+            if (container.m_nview.GetComponent<Piece>() != null && !IsWorldLoot(container.m_nview)) { entry.Kind = Kind.Chest; }
+        }
+
+        /// <summary>
+        /// A treasure chest the world placed rather than a player: vanilla's point-of-interest chests
+        /// (<c>TreasureChest_*</c>) and its loot chests (<c>loot_chest_*</c>), which Epic Loot's treasure maps
+        /// spawn. Both carry a Piece and start out Public, so they would pass for storage; the mod never
+        /// takes from them, files into them or hands them over.
+        ///
+        /// Keyed on the ZDO's prefab hash, which ZNetView.Awake sets before any Container wakes, so the name
+        /// is only read the first time each prefab is seen.
+        /// </summary>
+        internal static bool IsWorldLoot(ZNetView nview) {
+            int prefab = nview.GetZDO().GetPrefab();
+            if (WorldLootByPrefab.TryGetValue(prefab, out bool loot)) { return loot; }
+            // The name vanilla hashed for the ZDO: "(Clone)" and a location's " (3)" suffixes dropped.
+            string name = global::Utils.GetPrefabName(nview.gameObject);
+            loot = name.StartsWith("TreasureChest_", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("loot_chest_", StringComparison.OrdinalIgnoreCase);
+            WorldLootByPrefab[prefab] = loot;
+            return loot;
         }
 
         private static bool Take(Entry entry, MonoBehaviour holder, Kind kind) {
@@ -157,6 +191,15 @@ namespace DvergerAutomation {
             Live.RemoveRange(kept, Live.Count - kept);
         }
 
+        /// <summary>Rereads which machines the container is kept away from, and counts a change.</summary>
+        internal static void CheckExclusions(Container container) {
+            if (!Entries.TryGetValue(container, out Entry entry)) { return; }
+            StorageExclusion.Use excluded = StorageExclusion.Read(container.m_nview);
+            if (excluded == entry.Excluded) { return; }
+            entry.Excluded = excluded;
+            ++ExclusionChanges;
+        }
+
         // ---- the items version ----------------------------------------------------
 
         // Load, before vanilla's own work: true when the reload would bring nothing new and the inventory
@@ -165,6 +208,9 @@ namespace DvergerAutomation {
             ZNetView nview = container.m_nview;
             if (nview == null || !nview.IsValid()) { return false; }
             ZDO zdo = nview.GetZDO();
+            // Vanilla polls every container's ZDO once a second through Load, so a switch another player
+            // flipped is picked up here, before this skip or vanilla's reload catches the revision up.
+            if (zdo.DataRevision != container.m_lastRevision) { CheckExclusions(container); }
             // Vanilla bails out on both of these itself.
             if (zdo.DataRevision == container.m_lastRevision || container.m_inUse) { return false; }
             if (!Entries.TryGetValue(container, out Entry entry) || !entry.Known) { return false; }

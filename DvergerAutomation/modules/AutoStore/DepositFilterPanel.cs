@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
+using ItemFavoriteFrameworkAPI;
 using UnityEngine;
 
 namespace DvergerAutomation {
@@ -9,8 +10,9 @@ namespace DvergerAutomation {
     /// small plates, laid out like MyLittleUI's crafting filter, where the player picks what Deposit
     /// Selected takes.
     ///
-    /// The top plate holds two switches for the player's working set - the hotbar, and an inventory mod's
-    /// quick slots (only shown when one is installed). Below it, three plates of category icons: Gear,
+    /// The top plate holds the switches for the player's working set - the hotbar, an inventory mod's
+    /// quick slots (only shown when one is installed), and with Item Favorite Framework installed whether
+    /// favorites may go and whether trash always does. Below it, three plates of category icons: Gear,
     /// Consumables and Loot. A lit icon (vanilla's orange queued-item frame) is deposited; a dark one
     /// stays in the pack.
     ///
@@ -25,7 +27,7 @@ namespace DvergerAutomation {
         private const string ButtonName = "DA_DepositFilterButton";
         private const string PopupName = "DA_DepositFilterPopup";
 
-        /// <summary>One clickable cell - a category icon or one of the two switches.</summary>
+        /// <summary>One clickable cell - a category icon or one of the switches.</summary>
         private sealed class Cell : FilterCell {
             // Exactly one of these two is set.
             internal DepositCategory Category;
@@ -116,13 +118,20 @@ namespace DvergerAutomation {
             FilterPopupUI.Finish(popup, y);
         }
 
-        /// <summary>The hotbar switch, and the quick-slot switch when an inventory mod gives it anything to switch.</summary>
+        /// <summary>
+        /// The hotbar switch, the quick-slot switch when an inventory mod gives it anything to switch, and
+        /// the favorite and trash switches when Item Favorite Framework does.
+        /// </summary>
         private static void BuildSwitches(InventoryGui gui, ref float y) {
             List<(ConfigEntry<bool> entry, string nameKey)> switches = new List<(ConfigEntry<bool>, string)> {
                 (ValConfig.DepositIncludeHotbar, "$DA_filter_hotbar"),
             };
             if (InventorySlotsIntegration.Active) {
                 switches.Add((ValConfig.DepositIncludeQuickSlots, "$DA_filter_quickslots"));
+            }
+            if (ItemFavorites.IsLoaded()) {
+                switches.Add((ValConfig.DepositIncludeFavorites, "$DA_filter_favorites"));
+                switches.Add((ValConfig.DepositAlwaysTrash, "$DA_filter_trash"));
             }
 
             const float height = FilterPopupUI.SwitchHeight;
@@ -184,13 +193,23 @@ namespace DvergerAutomation {
                 if (cell.Tooltip == null) { continue; }
                 string topic = loc.Localize(cell.Category != null ? cell.Category.NameKey : cell.SwitchNameKey);
                 string text;
-                switch (state) {
-                    case CategoryState.On: text = loc.Localize("$DA_filter_on"); break;
-                    case CategoryState.Partial: text = loc.Localize("$DA_filter_partial"); break;
-                    default: text = loc.Localize("$DA_filter_off"); break;
+                if (cell.Switch == ValConfig.DepositAlwaysTrash) {
+                    // Off does not keep trash, it only stops singling it out, so "kept in your pack"
+                    // would misdescribe it.
+                    text = loc.Localize(state == CategoryState.On ? "$DA_filter_trash_on" : "$DA_filter_trash_off");
+                } else {
+                    switch (state) {
+                        case CategoryState.On: text = loc.Localize("$DA_filter_on"); break;
+                        case CategoryState.Partial: text = loc.Localize("$DA_filter_partial"); break;
+                        default: text = loc.Localize("$DA_filter_off"); break;
+                    }
                 }
                 if (cell.Switch == ValConfig.DepositIncludeQuickSlots) {
                     text += "\n" + loc.Localize("$DA_filter_quickslots_note");
+                } else if (cell.Switch == ValConfig.DepositIncludeFavorites) {
+                    text += "\n" + loc.Localize("$DA_filter_favorites_note");
+                } else if (cell.Switch == ValConfig.DepositAlwaysTrash) {
+                    text += "\n" + loc.Localize("$DA_filter_trash_note");
                 }
                 text += "\n" + loc.Localize("$DA_filter_click");
                 cell.Tooltip.Set(topic, text);

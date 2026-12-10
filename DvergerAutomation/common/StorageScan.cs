@@ -68,13 +68,15 @@ namespace DvergerAutomation {
         /// beds to <paramref name="vehicles"/> (either list may be null to skip that half).
         ///
         /// Never an AutoSorter's deposit box or a Grinder's hopper, which hold items waiting to be sorted or
-        /// ground rather than storage. A Hopper's store only with <paramref name="hopperStores"/>.
+        /// ground rather than storage. A Hopper's store only with <paramref name="hopperStores"/>. Never
+        /// storage a player has kept away from <paramref name="user"/>.
         /// </summary>
-        internal static void Collect(Vector3 center, float radius, long playerId,
+        internal static void Collect(Vector3 center, float radius, long playerId, StorageExclusion.Use user,
             List<Container> chests, bool hopperStores, List<Container> vehicles, bool boats, bool carts) {
             Nearby.Clear();
             StorageRegistry.InRange(center, radius, Nearby);
             foreach (Container container in Nearby) {
+                if (StorageExclusion.Excludes(container, user)) { continue; }
                 switch (StorageRegistry.KindOf(container)) {
                     case StorageRegistry.Kind.Chest:
                     case StorageRegistry.Kind.LighterTank:
@@ -98,8 +100,9 @@ namespace DvergerAutomation {
         /// <summary>
         /// Finds the storage on a networked object, for a request made on behalf of
         /// <paramref name="playerId"/>. Only the kinds of storage the pools hold: storage pieces (chests,
-        /// the machines' stores), boat holds and cart beds. Never a creature carrying a container, and never
-        /// an AutoSorter, whose box is its user's alone. False too when the player could not open it.
+        /// the machines' stores), boat holds and cart beds. Never a creature carrying a container, never a
+        /// treasure chest the world placed (<see cref="StorageRegistry.IsWorldLoot"/>), and never an
+        /// AutoSorter, whose box is its user's alone. False too when the player could not open it.
         /// </summary>
         internal static bool TryResolveStorage(GameObject root, long playerId, out Container storage) {
             storage = null;
@@ -107,6 +110,7 @@ namespace DvergerAutomation {
             if (root.GetComponent<AutomationHub>() != null) { return false; }
 
             ZNetView nview = root.GetComponent<ZNetView>();
+            if (nview == null || !nview.IsValid() || StorageRegistry.IsWorldLoot(nview)) { return false; }
             root.GetComponentsInChildren(true, ViewScratch);
             foreach (Container container in ViewScratch) {
                 if (container.m_nview != nview) { continue; }

@@ -5,45 +5,37 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Builds the Dverger Seeking Table: its materials, and Assets/Custom/Prefabs/DA_SeekingTable.prefab from
-/// DvergerSeekingTable.fbx.
+/// Builds the Dvergr Seeking Table: its materials, and Assets/Custom/Prefabs/DA_SeekingTable.prefab from
+/// DvergrSeekingTable.fbx.
 ///
-/// The body is painted in Substance (Materials/SeekingTable/SeekingTable.spp): one texture set per FBX
-/// material, exported with Unity's Standard (Metallic) preset as AlbedoTransparency, MetallicSmoothness and
-/// an OpenGL Normal - the layout Custom/Piece reads (_MainTex, _MetallicTex with smoothness in alpha,
-/// _BumpMap). The runes glow with their own painted colour, tinted to the orb's blue.
+/// The model is AssetForge's, brought in by scripts/blender/import_forge_seeking_table.py, which also writes
+/// its textures. Each FBX material - the body, and the rune ring on its upper tier - has a _BaseColor and an
+/// _Emission glow map, and the body an OpenGL _Normal: Custom/Piece's _MainTex, _EmissionMap and _BumpMap.
+/// The glow is tinted to the orb's blue.
 ///
 /// The Black Cores in the sockets are vanilla's own, mesh and material: the model's core spheres only mark
 /// where each one sits. Both are Jotunn mocks, resolved when the piece is registered, so nothing of the
-/// game's ships in the bundle. A core painted in Substance is not used.
+/// game's ships in the bundle.
 ///
-/// Re-runnable: re-export the model or the textures and run it again rather than hand-editing the prefab.
-/// Shares the Hopper builder's helpers and its assembly definition. Until a texture set is painted, its
-/// material is a flat colour, so the piece can still be placed and tested.
+/// Re-runnable: re-import the model and run it again rather than hand-editing the prefab. Shares the Hopper
+/// builder's helpers and its assembly definition.
 /// </summary>
 public static class BuildSeekingTablePrefab {
-    private const string ModelPath = "Assets/Custom/Models/DvergerSeekingTable.fbx";
+    private const string ModelPath = "Assets/Custom/Models/DvergrSeekingTable.fbx";
     private const string PrefabDir = "Assets/Custom/Prefabs";
     private const string PieceName = "DA_SeekingTable";
     private const string PrefabPath = PrefabDir + "/" + PieceName + ".prefab";
     private const string BundleName = "automation";
 
     private const string MatDir = "Assets/Custom/Materials/SeekingTable";
-    private const string TexPrefix = MatDir + "/DvergerSeekingTable_";
+    private const string TexPrefix = MatDir + "/DvergrSeekingTable_";
     private const string PieceShader = "JVLmock_Custom/Piece";
 
     // The blue orb and its four streams, lifted from the Galdr table (scripts/unity/lift_seeking_effects.py).
     private const string OrbPath = "Assets/Custom/Effects/DA_SeekingOrb.prefab";
 
-    // Substance texture sets, named after the FBX materials they were painted onto, with the flat colour each
-    // falls back to until it is painted.
-    private static readonly string[] TextureSets = { "Stone", "Metal", "Runes" };
-    private static readonly Dictionary<string, Color> Fallback = new Dictionary<string, Color> {
-        { "Stone", new Color(0.24f, 0.26f, 0.30f) },
-        { "Metal", new Color(0.62f, 0.38f, 0.22f) },
-        { "Runes", new Color(0.10f, 0.12f, 0.16f) },
-    };
-    // Multiplies the runes' painted colour into their glow: the orb's blue, bright enough to read in daylight.
+    private static readonly string[] MaterialNames = { "Body", "Runes" };
+    // Multiplies each glow map into the glow: the orb's blue, bright enough to read in daylight.
     private static readonly Color RuneGlow = new Color(0.35f, 0.75f, 1.6f);
 
     // ---- the Black Cores --------------------------------------------------------------------
@@ -67,9 +59,9 @@ public static class BuildSeekingTablePrefab {
     private const float OrbFallbackHeight = 1.9f;
 
     // The box the table is set down by (see BuildPrefab): the lower tier of the base, its bottom on the
-    // model's own, so the table stands exactly on the point aimed at. The size of the one first added to the
-    // prefab by hand.
-    private static readonly Vector3 FootingSize = new Vector3(2.59f, 0.21f, 2.5f);
+    // model's own, so the table stands exactly on the point aimed at. The base is an octagon 1.56m to its
+    // corners, which lie on the axes and diagonals; this is the largest square inside it.
+    private static readonly Vector3 FootingSize = new Vector3(2.2f, 0.21f, 2.2f);
     private static readonly Vector3 FootingCenter = new Vector3(0f, 0.105f, 0f);
 
     [MenuItem("DvergerAutomation/Build Seeking Table (materials + prefab)")]
@@ -101,48 +93,38 @@ public static class BuildSeekingTablePrefab {
         }
         Directory.CreateDirectory(MatDir);
 
-        foreach (string set in TextureSets) {
-            string prefix = TexPrefix + set;
-            Texture2D albedo = ConfigureTexture(prefix + "_AlbedoTransparency.png", TextureImporterType.Default, true, notes);
-            Texture2D metalGloss = ConfigureTexture(prefix + "_MetallicSmoothness.png", TextureImporterType.Default, false, notes);
-            Texture2D normal = ConfigureTexture(prefix + "_Normal.png", TextureImporterType.NormalMap, false, notes);
-            bool painted = albedo != null;
-            if (!painted) { notes.Add("'" + set + "' is not painted yet - a flat colour stands in."); }
+        foreach (string name in MaterialNames) {
+            string prefix = TexPrefix + name;
+            Texture2D albedo = ConfigureTexture(prefix + "_BaseColor.png", TextureImporterType.Default, true);
+            Texture2D normal = ConfigureTexture(prefix + "_Normal.png", TextureImporterType.NormalMap, false);
+            Texture2D glow = ConfigureTexture(prefix + "_Emission.png", TextureImporterType.Default, true);
+            if (albedo == null || glow == null) {
+                notes.Add("ERROR: " + prefix + "_BaseColor.png or _Emission.png is missing - run scripts/blender/import_forge_seeking_table.py.");
+                return false;
+            }
 
-            Material mat = LoadOrCreate(MatDir + "/SeekingTable_" + set + ".mat", shader);
+            Material mat = LoadOrCreate(MatDir + "/SeekingTable_" + name + ".mat", shader);
             mat.SetTexture("_MainTex", albedo);
-            mat.SetTexture("_MetallicTex", metalGloss);
+            mat.SetTexture("_MetallicTex", null);
             mat.SetTexture("_BumpMap", normal);
-            mat.SetColor("_Color", painted ? Color.white : Fallback[set]);
-            // The eitr refinery's values, as the Forge Hopper and the Grinder use them: the metallic map
-            // decides what is metal, its alpha how smooth, scaled by _MetallicAlphaGloss. Without a map the
-            // scalar alone decides.
-            bool metal = set == "Metal";
-            mat.SetFloat("_Metallic", metalGloss != null ? 1f : (metal ? 0.8f : 0f));
-            mat.SetFloat("_MetallicAlphaGloss", 0.75f);
-            mat.SetFloat("_Glossiness", metalGloss != null ? 0.15f : (metal ? 0.45f : 0.1f));
+            mat.SetColor("_Color", Color.white);
+            // AssetForge paints nothing metallic, and the whole texture at smoothness 0.15.
+            mat.SetFloat("_Metallic", 0f);
+            mat.SetFloat("_Glossiness", 0.15f);
             mat.SetColor("_MetalColor", Color.white);
             mat.SetFloat("_BumpScale", 1f);
             mat.SetFloat("_AddRain", 1f);
             mat.SetFloat("_Cull", 2f);
             mat.EnableKeyword("_ADDRAIN_ON");
             SetKeyword(mat, "_NORMALMAP", normal != null);
-            SetKeyword(mat, "_METALLICGLOSSMAP", metalGloss != null);
-
+            mat.DisableKeyword("_METALLICGLOSSMAP");
             // Custom/Piece adds _EmissionMap x _EmissionColor whatever its keywords say (the Galdr table's
-            // own material lights its runes the same way), so black means no glow. The runes glow in their
-            // painted colour - or, unpainted, all over.
-            if (set == "Runes") {
-                mat.SetTexture("_EmissionMap", albedo);
-                mat.SetColor("_EmissionColor", RuneGlow);
-                mat.EnableKeyword("_EMISSION");
-            } else {
-                mat.SetTexture("_EmissionMap", null);
-                mat.SetColor("_EmissionColor", Color.black);
-                mat.DisableKeyword("_EMISSION");
-            }
+            // own material lights its runes the same way), so the map's black does not glow.
+            mat.SetTexture("_EmissionMap", glow);
+            mat.SetColor("_EmissionColor", RuneGlow);
+            mat.EnableKeyword("_EMISSION");
             EditorUtility.SetDirty(mat);
-            importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), set), mat);
+            importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), mat);
         }
 
         // The model's own core spheres are replaced by vanilla Black Cores in BuildPrefab; this only keeps
@@ -158,7 +140,7 @@ public static class BuildSeekingTablePrefab {
 
         AssetDatabase.SaveAssets();
         importer.SaveAndReimport();
-        notes.Add("Built " + TextureSets.Length + " materials in " + MatDir + " and remapped them onto the model.");
+        notes.Add("Built " + MaterialNames.Length + " materials in " + MatDir + " and remapped them onto the model.");
         return true;
     }
 
@@ -177,23 +159,17 @@ public static class BuildSeekingTablePrefab {
     }
 
     /// <summary>
-    /// Import settings for a Substance export: colour in sRGB, the metallic map as linear data with its
-    /// smoothness alpha kept, the normal map as a normal map. These exports are OpenGL-convention, which is
-    /// Unity's own, so the green channel is not flipped. Null, quietly, for a texture not exported yet.
+    /// Import settings: colour in sRGB, the normal map as a normal map. AssetForge's normal maps are
+    /// OpenGL-convention, which is Unity's own, so the green channel is not flipped. Null, quietly, for a
+    /// texture that is not there.
     /// </summary>
-    private static Texture2D ConfigureTexture(string path, TextureImporterType type, bool sRGB, List<string> notes) {
+    private static Texture2D ConfigureTexture(string path, TextureImporterType type, bool sRGB) {
         TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
         if (ti == null) { return null; }
-        bool alpha = path.EndsWith("_MetallicSmoothness.png");
-        if (ti.textureType != type || ti.sRGBTexture != sRGB || ti.flipGreenChannel
-            || (alpha && ti.alphaSource != TextureImporterAlphaSource.FromInput)) {
+        if (ti.textureType != type || ti.sRGBTexture != sRGB || ti.flipGreenChannel) {
             ti.textureType = type;
             ti.sRGBTexture = sRGB;
             ti.flipGreenChannel = false;
-            if (alpha) {
-                ti.alphaSource = TextureImporterAlphaSource.FromInput;
-                ti.alphaIsTransparency = false;
-            }
             ti.SaveAndReimport();
         }
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -297,10 +273,12 @@ public static class BuildSeekingTablePrefab {
         }
 
         // ---- collision -------------------------------------------------------
-        // Every visible mesh but the core markers: the pillars have to stop the player, and the hover has to
-        // find the table from any side.
+        // The full-detail mesh: the pillars have to stop the player, and the hover has to find the table from
+        // any side. Not the core markers, the coarser LODs, or the rune ring lying on the stone.
         foreach (MeshFilter filter in modelInstance.GetComponentsInChildren<MeshFilter>(includeInactive: true)) {
-            if (markers.Exists(c => c.gameObject == filter.gameObject)) { continue; }
+            string mesh = filter.gameObject.name;
+            if (markers.Exists(c => c.gameObject == filter.gameObject) || mesh == "Runes"
+                || (mesh.Contains("_LOD") && !mesh.EndsWith("_LOD0"))) { continue; }
             BuildHopperPrefab.AddMeshCollider(filter.gameObject, notes);
         }
 

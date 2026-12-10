@@ -34,6 +34,7 @@ namespace DvergerAutomation {
         // What the last scan had seen loaded, so a rescan can be skipped when nothing has come since.
         private int scannedContainers = -1;
         private int scannedStations = -1;
+        private int scannedExclusions = -1;
 
         /// <summary>
         /// The piece's own deposit inventory (the StoreGoods child), into which the player drops goods
@@ -153,15 +154,18 @@ namespace DvergerAutomation {
         }
 
         /// <summary>
-        /// Relinks if a container or crafting station has loaded or gone since the last scan. Used by the
-        /// auto-store pass, so a chest built since the last scan tick is still a valid destination.
+        /// Relinks if a container or crafting station has loaded or gone, or a chest has been switched off
+        /// or back on for the AutoSorter, since the last scan. Used by the auto-store pass, so a chest built
+        /// since the last scan tick is still a valid destination, and by the crafting pools.
         /// </summary>
         internal void ScanIfChanged() {
-            if (StorageRegistry.Changes != scannedContainers || CraftingStation.m_allStations.Count != scannedStations) { Scan(); }
+            if (StorageRegistry.Changes != scannedContainers || CraftingStation.m_allStations.Count != scannedStations
+                || StorageRegistry.ExclusionChanges != scannedExclusions) { Scan(); }
         }
 
         private void Scan() {
             scannedStations = CraftingStation.m_allStations.Count;
+            scannedExclusions = StorageRegistry.ExclusionChanges;
             stationScratch.Clear();
             chestScratch.Clear();
             vehicleScratch.Clear();
@@ -178,7 +182,8 @@ namespace DvergerAutomation {
                 }
                 // Every chest the player could open, the Hopper's store among them - crafting stock like any
                 // chest; AutoStore keeps it out of the sort targets itself - and the boats and carts.
-                StorageScan.Collect(pos, radius, StorageScan.LocalPlayerId(), chestScratch, hopperStores: true,
+                StorageScan.Collect(pos, radius, StorageScan.LocalPlayerId(), StorageExclusion.Use.Sorter,
+                    chestScratch, hopperStores: true,
                     vehicleScratch, ValConfig.CraftFromBoats.Value, ValConfig.CraftFromCarts.Value);
             }
             // Read after the walk, which sweeps out what has been unloaded and counts that as a change.
@@ -208,8 +213,8 @@ namespace DvergerAutomation {
         private void RelinkVehicles() {
             vehicleScratch.Clear();
             if (!IsDormant) {
-                StorageScan.Collect(transform.position, EffectiveRadius, StorageScan.LocalPlayerId(), null, false,
-                    vehicleScratch, ValConfig.CraftFromBoats.Value, ValConfig.CraftFromCarts.Value);
+                StorageScan.Collect(transform.position, EffectiveRadius, StorageScan.LocalPlayerId(), StorageExclusion.Use.Sorter,
+                    null, false, vehicleScratch, ValConfig.CraftFromBoats.Value, ValConfig.CraftFromCarts.Value);
             }
             if (linkedVehicles.SetEquals(vehicleScratch)) { return; }
 

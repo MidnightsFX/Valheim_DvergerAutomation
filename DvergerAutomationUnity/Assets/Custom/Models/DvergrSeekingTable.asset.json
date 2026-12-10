@@ -1,0 +1,261 @@
+{
+  "name": "Dvergr Seeking Table",
+  "id": "dvergr-seeking-table",
+  "publisher": "AssetForge",
+  "created": "2026-12-10T18:37:41Z",
+  "description": "A dvergr rune machine: a wide, low two-tier octagonal platform of dark carved blackstone with a riveted copper band round its rim and a ring of glowing pale-blue runes inlaid in its top, a squat hexagonal stone pedestal with a copper lid in the centre, and four tall square stone pillars standing on the platform's diagonals, each about as tall as the platform is wide and leaning slightly inward, wrapped in three copper bands, topped with copper pyramid caps, each with a glowing blue rune strip down the face toward the centre and an empty copper cup bracket near the top facing the centre; nothing floats between the pillars.",
+  "class": "mechanical",
+  "style": "valheim",
+  "tags": [
+    "DvergerAutomation",
+    "dvergr",
+    "forge",
+    "mechanical",
+    "mistlands",
+    "seeking table",
+    "valheim"
+  ],
+  "height_m": 2.65,
+  "triangles": {
+    "LOD0": 5004,
+    "LOD1": 1972,
+    "LOD2": 1108,
+    "Collider": 96
+  },
+  "variants": [
+    {
+      "name": "base",
+      "fbx": "DvergrSeekingTable.fbx",
+      "glb": "DvergrSeekingTable.glb",
+      "material": "M_DvergrSeekingTable",
+      "base_color": "Textures/DvergrSeekingTable_BaseColor.png"
+    }
+  ],
+  "files": {
+    "blend": "DvergrSeekingTable.blend",
+    "preview": "DvergrSeekingTable_preview.png",
+    "normal": "Textures/DvergrSeekingTable_Normal.png"
+  },
+  "material": {
+    "kind": "texture",
+    "name": "M_DvergrSeekingTable",
+    "normal": "Textures/DvergrSeekingTable_Normal.png",
+    "filter": "bilinear",
+    "smoothness": 0.15,
+    "metallic": 0.0,
+    "texture_size": 1024,
+    "note": "One material per variant: its own base colour texture and the shared normal map (tangent space, OpenGL +Y)."
+  },
+  "lods": {
+    "LOD0": "full",
+    "LOD1": "about 50%",
+    "LOD2": "about 25%",
+    "Collider": "convex hull, for a mesh collider; not for rendering"
+  },
+  "engines": [
+    "unity",
+    "godot",
+    "unreal"
+  ],
+  "rig": null,
+  "clips": [],
+  "licences": [
+    {
+      "id": "birefnet",
+      "name": "BiRefNet (ZhengPeng7), Comfy-Org repackage",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "licence": "GPL-2.0-or-later",
+      "url": "https://www.blender.org/about/license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "dinov3",
+      "name": "DINOv3 image encoder (dino_v3_L_naf_fp32, used by TRELLIS.2 and Pixal3D)",
+      "licence": "DINOv3 License",
+      "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-angles",
+      "name": "Qwen-Image-Edit-2511 Multiple-Angles LoRA (fal)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-lightning",
+      "name": "Qwen-Image-Edit-2511 Lightning 4-step LoRA (lightx2v)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-edit-2511",
+      "name": "Qwen-Image-Edit 2511 (fp8mixed), Comfy-Org repackage",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-vae",
+      "name": "Qwen-Image VAE",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen2.5-vl-7b",
+      "name": "Qwen2.5-VL-7B text encoder (Qwen-Image-Edit)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "trellis2",
+      "name": "TRELLIS.2-4B, Comfy-Org repackage (native ComfyUI nodes)",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/TRELLIS.2",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "user-image",
+      "name": "An image the user supplied (drawing, photo, paint-over or reference)",
+      "licence": "the user's own, or used with the rights holder's permission",
+      "url": "docs/licence-limits.md",
+      "checked": "2026-11-20"
+    }
+  ],
+  "usable_in": {
+    "noncommercial": "yes",
+    "commercial": "yes",
+    "mods": "yes",
+    "packs": "yes",
+    "summary": "Usable in: noncommercial, commercial, mods, packs. Made with AI models; raw AI output may not be protected by copyright."
+  },
+  "ai": {
+    "level": "generated",
+    "concept": "AI-generated image (Z-Image Turbo), edited with Qwen-Image-Edit where recorded",
+    "mesh": "AI-generated from the concept (TRELLIS.2), then reduced in Blender by script",
+    "texture": "baked in Blender from the AI-generated mesh's colours (TRELLIS.2), matched to the concept's colours and painted over (crevices, worn edges) by script",
+    "disclosure": "3D model generated with AI (TRELLIS.2 from a Z-Image Turbo concept), reduced and painted by AssetForge scripts in Blender, with human review at each stage."
+  },
+  "realistic_depiction": false,
+  "human_work": [
+    {
+      "at": "2026-12-10T18:30:52Z",
+      "stage": "01_concept",
+      "version": "v001",
+      "decision": "approve",
+      "pick": "C",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-12-10T18:35:59Z",
+      "stage": "01_concept",
+      "version": "v002",
+      "decision": "pick",
+      "pick": "C",
+      "notes": "",
+      "by": "agent:Claude"
+    },
+    {
+      "at": "2026-12-10T18:36:08Z",
+      "stage": "02_model",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "Silhouette matches concept C: four pillars with caps, bands and thin cup brackets, hex pedestal, stepped octagonal base. Glow strips and floor runes are dull in the vertex colour; paint handles them.",
+      "by": "agent:Claude"
+    },
+    {
+      "at": "2026-12-10T18:36:16Z",
+      "stage": "02_model",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 03_gameready v001",
+      "by": "agent:Claude"
+    },
+    {
+      "at": "2026-12-10T18:36:24Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "LOD0 5004 tris under the 6000 budget; LOD1 1972 and LOD2 1108 keep the silhouette and the cup brackets. The convex collider will be replaced by the prefab's own colliders in the mod.",
+      "by": "agent:Claude"
+    },
+    {
+      "at": "2026-12-10T18:36:52Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 04_paint v001",
+      "by": "agent:Claude"
+    },
+    {
+      "at": "2026-12-10T18:37:06Z",
+      "stage": "04_paint",
+      "version": "v001",
+      "decision": "pick",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    }
+  ],
+  "brief": {
+    "name": "Dvergr Seeking Table",
+    "prompt": "A dvergr rune machine: a wide, low two-tier octagonal platform of dark carved blackstone with a riveted copper band round its rim and a ring of glowing pale-blue runes inlaid in its top, a squat hexagonal stone pedestal with a copper lid in the centre, and four tall square stone pillars standing on the platform's diagonals, each about as tall as the platform is wide and leaning slightly inward, wrapped in three copper bands, topped with copper pyramid caps, each with a glowing blue rune strip down the face toward the centre and an empty copper cup bracket near the top facing the centre; nothing floats between the pillars.",
+    "class": "mechanical",
+    "style": "valheim",
+    "height_m": 2.65,
+    "budget_triangles": 6000,
+    "profile": "mod",
+    "project": "C:\\Users\\carls\\Documents\\projects\\Valheim_Stuff\\Valheim_DvergerAutomation",
+    "project_name": "Valheim_DvergerAutomation",
+    "engine": "valheim",
+    "engine_version": "6000.0.75f1",
+    "render_pipeline": "",
+    "signoff": {
+      "concept": "user",
+      "model": "agent",
+      "gameready": "agent",
+      "paint": "user",
+      "rig": "agent",
+      "animate": "user",
+      "package": "user"
+    },
+    "profile_source": "detected",
+    "requested_by": "agent:Claude",
+    "tags": [
+      "dvergr",
+      "valheim",
+      "seeking table",
+      "DvergerAutomation",
+      "mistlands"
+    ],
+    "gdres_request": null,
+    "reference": {
+      "image": "uploads/20261210-182724-664684-seeking_table_forge_reference.png",
+      "for": "subject"
+    }
+  },
+  "forge": {
+    "workspace": "/projects/AssetForge/work/dvergr-seeking-table",
+    "stages": {
+      "01_concept": "v002",
+      "02_model": "v001",
+      "03_gameready": "v001",
+      "04_paint": "v001"
+    },
+    "paint_version": "v001"
+  }
+}

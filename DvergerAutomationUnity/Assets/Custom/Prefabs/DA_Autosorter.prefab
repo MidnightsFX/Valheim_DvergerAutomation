@@ -733,7 +733,7 @@ MonoBehaviour:
   m_targetNonPlayerBuilt: 1
   m_icon: {fileID: 21300000, guid: 110790392b9dc1b4081b386bae440905, type: 3}
   m_name: $DA_autosorter_name
-  m_description: 
+  m_description: $DA_autosorter_desc
   m_enabled: 1
   m_category: 1
   m_usage: 0

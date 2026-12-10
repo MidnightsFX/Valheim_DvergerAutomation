@@ -1,3 +1,13 @@
+**0.13.0**
+- Chests, boats and carts can toggle autosorter and seeker access on and off
+- Updated the seeker table model slightly
+- Updated all translations
+- Depositing now leaves your Item Favorite Framework favorites on you and always takes items flagged as trash, both switchable in the deposit filter.
+- The Autosorter, crafting and the Seeking Table now leave treasure chests found in the world alone, including Epic Loot treasure-map chests.
+- The Hopper's filter now lets you pick which conversions it runs, so a chain can stop at an intermediate product.
+- The Hopper's speed boost now survives other mods changing its stations.
+- The Hopper now collects what its stations make while you have it open
+
 **0.12.4**
 - The Autosorter and Hopper deposit buttons, filter buttons and filter popups no longer overlap QuickStackStore's container buttons.
 - Fixes the vanilla Place Stacks button reappearing on chests when QuickStackStore is set to hide it.

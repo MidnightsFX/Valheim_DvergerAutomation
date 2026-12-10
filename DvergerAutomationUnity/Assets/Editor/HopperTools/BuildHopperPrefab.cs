@@ -414,7 +414,7 @@ public static class BuildHopperPrefab {
 
         Piece piece = root.AddComponent<Piece>();
         piece.m_name = "$DA_hopper_name";
-        piece.m_description = "";
+        piece.m_description = "$DA_hopper_desc";
         piece.m_enabled = true;
         piece.m_category = Piece.PieceCategory.Crafting;
         piece.m_randomTarget = true;

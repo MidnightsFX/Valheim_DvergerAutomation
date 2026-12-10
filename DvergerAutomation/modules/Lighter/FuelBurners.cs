@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DvergerAutomation {
     /// <summary>
-    /// Every loaded piece a Dverger Lighter can keep fuelled, and one way of reading and filling each.
+    /// Every loaded piece a Dvergr Lighter can keep fuelled, and one way of reading and filling each.
     ///
     /// Three vanilla components burn fuel, and none of them shares a base class or a list of instances:
     ///  - <see cref="Fireplace"/>: campfires, hearths, bonfires, braziers, standing and wall torches,

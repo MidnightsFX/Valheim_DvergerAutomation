@@ -48,8 +48,8 @@ namespace DvergerAutomation {
     /// <see cref="StorageRegistry.Version"/>) moves exactly when its copy here changes - a reload that
     /// brought something new, or this client saving a chest it owns - so comparing those is all it takes to
     /// know when to regroup; a boat bobbing at the dock does not count. The chest list itself is redrawn
-    /// as soon as a container has loaded or gone anywhere, and now and then regardless, since a ward's
-    /// permissions can change without anything else doing so.
+    /// as soon as a container has loaded or gone anywhere or been switched off or on for the table, and
+    /// now and then regardless, since a ward's permissions can change without anything else doing so.
     ///
     /// The ground is looked over once a second, and only while a table's window is open with the switch on:
     /// every dropped item in the loaded world is checked against the range, which is cheap once but not
@@ -101,6 +101,7 @@ namespace DvergerAutomation {
         private static float nextRescan;
         private static float nextRescanCheck;
         private static int rescannedAt;
+        private static int rescannedExclusions;
         private static float nextRefresh;
         private static float nextGroundScan;
         private static int signature;
@@ -158,7 +159,7 @@ namespace DvergerAutomation {
             float now = Time.time;
             if (now >= nextRescanCheck) {
                 nextRescanCheck = now + RescanCheckInterval;
-                if (now >= nextRescan || StorageRegistry.Changes != rescannedAt) {
+                if (now >= nextRescan || StorageRegistry.Changes != rescannedAt || StorageRegistry.ExclusionChanges != rescannedExclusions) {
                     nextRescan = now + RescanInterval;
                     Rescan();
                 }
@@ -181,6 +182,7 @@ namespace DvergerAutomation {
 
         private static void Rescan() {
             Chests.Clear();
+            rescannedExclusions = StorageRegistry.ExclusionChanges;
             if (!table.IsAwake) {
                 rescannedAt = StorageRegistry.Changes;
                 return;
@@ -188,7 +190,7 @@ namespace DvergerAutomation {
 
             Radius = table.EffectiveRadius;
             VehicleScratch.Clear();
-            StorageScan.Collect(table.transform.position, Radius, StorageScan.LocalPlayerId(),
+            StorageScan.Collect(table.transform.position, Radius, StorageScan.LocalPlayerId(), StorageExclusion.Use.Seeker,
                 Chests, ValConfig.SeekFromHoppers.Value,
                 VehicleScratch, ValConfig.SeekFromBoats.Value, ValConfig.SeekFromCarts.Value);
             // Read after the walk, which sweeps out what has been unloaded and counts that as a change.

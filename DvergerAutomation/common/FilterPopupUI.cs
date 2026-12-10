@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -12,6 +13,8 @@ namespace DvergerAutomation {
         internal GameObject Root;
         internal GameObject Lit;
         internal Image Icon;
+        /// <summary>A second picture, on a <see cref="FilterPopupUI.PairCell{T}"/> only: what the first becomes.</summary>
+        internal Image Second;
         internal TMP_Text Label;
         internal UITooltip Tooltip;
     }
@@ -19,12 +22,13 @@ namespace DvergerAutomation {
     /// <summary>
     /// The parts the mod's buttons on the container panel are built from: the deposit button itself, and
     /// both [C] popups - the AutoSorter's deposit filter (<see cref="DepositFilterPanel"/>) and the Hopper's
-    /// station picker (<see cref="HopperTargetPanel"/>). A square [C] button beside the deposit button, and
-    /// a column of small plates of clickable cells hanging off it, laid out like MyLittleUI's crafting filter.
+    /// station and conversion picker (<see cref="HopperTargetPanel"/>). A square [C] button beside the
+    /// deposit button, and a column of small plates of clickable cells hanging off it, laid out like
+    /// MyLittleUI's crafting filter.
     ///
     /// Everything is cloned from vanilla objects, so there is no art in the asset bundle for it: the
-    /// button is Place stacks, the plates are the repair button's wood plate (as MyLittleUI does), and the
-    /// cells are the inventory grid's own slot.
+    /// button is Place stacks, the plates are the repair button's wood plate (as MyLittleUI does), the
+    /// cells are the inventory grid's own slot, and a list's scrollbar is the recipe list's.
     /// </summary>
     internal static class FilterPopupUI {
         private const float ButtonSize = 40f;
@@ -56,8 +60,14 @@ namespace DvergerAutomation {
         private const int PerRow = 3;
         internal const float SwitchHeight = 28f;
 
+        // A list plate's scrollbar, and the gap left between it and the rows.
+        private const float ScrollbarWidth = 8f;
+        private const float ScrollbarGap = 3f;
+        // Unity's default barely moves a list under Valheim's input; this is what other Valheim mods settle on.
+        private const float ScrollSensitivity = 200f;
+
         // Icon and label tint while a cell is off. Matches the craft-from-storage switch's off state.
-        private static readonly Color OffColor = new Color(0.42f, 0.42f, 0.42f, 1f);
+        internal static readonly Color OffColor = new Color(0.42f, 0.42f, 0.42f, 1f);
 
         // ---- the [C] button ----------------------------------------------------
 
@@ -190,6 +200,24 @@ namespace DvergerAutomation {
             // The popup hangs off [C]'s right edge, down beside the panel, so that has to be clear too.
             MovePastOthers(rect, PopupGap + PlateWidth, hangs: true);
             if (popup != null) { AlignPopup(popup, rect); }
+        }
+
+        /// <summary>
+        /// Lines square buttons up left to right where [C] goes beside <paramref name="anchor"/>, then moves
+        /// the whole row right past any other mod's buttons, as <see cref="Place"/> does for [C].
+        /// </summary>
+        internal static void PlaceRow(List<RectTransform> row, RectTransform anchor) {
+            if (row.Count == 0) { return; }
+            RectTransform first = row[0];
+            PlaceBeside(first, anchor);
+            MovePastOthers(first, (row.Count - 1) * (ButtonSize + ClearGap), hangs: false);
+            for (int i = 1; i < row.Count; ++i) {
+                RectTransform rect = row[i];
+                rect.anchorMin = first.anchorMin;
+                rect.anchorMax = first.anchorMax;
+                rect.pivot = first.pivot;
+                rect.anchoredPosition = first.anchoredPosition + new Vector2(i * (ButtonSize + ClearGap), 0f);
+            }
         }
 
         /// <summary>
@@ -361,6 +389,164 @@ namespace DvergerAutomation {
         }
 
         /// <summary>
+        /// A wood plate holding a list of full-width rows, <paramref name="maxVisible"/> of them at a time.
+        /// Rows are parented to <paramref name="content"/> and placed with <see cref="PairCell{T}"/>, at most
+        /// <paramref name="rowWidth"/> wide. A longer list scrolls: by wheel anywhere over the plate, and by
+        /// a copy of the recipe list's scrollbar when the GUI has one. Returns the plate, which carries the
+        /// ScrollRect when there is one.
+        ///
+        /// The ScrollRect sits on the plate itself rather than the viewport. A wheel event goes to whatever
+        /// the pointer is over and bubbles up, and between rows that is the plate's own wood, which keeps
+        /// its raycast target. The viewport clips with a RectMask2D, which clips raycasts too, so a row
+        /// scrolled out of sight cannot be clicked.
+        /// </summary>
+        internal static RectTransform ListPlate(InventoryGui gui, RectTransform popup, ref float y, int rows, int maxVisible,
+            out RectTransform content, out float rowWidth) {
+            float viewHeight = RowsHeight(Mathf.Clamp(rows, 1, maxVisible));
+            RectTransform plate = Plate(gui, popup, ref y, PadY * 2f + viewHeight);
+            rowWidth = PlateWidth - PadX * 2f;
+
+            RectTransform viewport = NewRect(gui, "DA_ListViewport", plate);
+            viewport.anchorMin = new Vector2(0f, 1f);
+            viewport.anchorMax = new Vector2(0f, 1f);
+            viewport.pivot = new Vector2(0f, 1f);
+            viewport.anchoredPosition = new Vector2(PadX, -PadY);
+            viewport.sizeDelta = new Vector2(rowWidth, viewHeight);
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            content = NewRect(gui, "DA_ListContent", viewport);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0f, RowsHeight(Mathf.Max(rows, 1)));
+
+            if (rows <= maxVisible) { return plate; }
+
+            ScrollRect scroll = plate.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = false;
+            scroll.scrollSensitivity = ScrollSensitivity;
+
+            Scrollbar bar = CloneScrollbar(gui, plate, viewHeight);
+            if (bar != null) {
+                scroll.verticalScrollbar = bar;
+                scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+                rowWidth -= ScrollbarWidth + ScrollbarGap;
+            }
+            return plate;
+        }
+
+        /// <summary>Height of <paramref name="rows"/> rows on the cell pitch, without the gap under the last.</summary>
+        private static float RowsHeight(int rows) {
+            return rows * CellPitch - (CellPitch - CellSize);
+        }
+
+        private static RectTransform NewRect(InventoryGui gui, string name, Transform parent) {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.layer = gui.m_container.gameObject.layer;
+            RectTransform rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.localScale = Vector3.one;
+            return rect;
+        }
+
+        /// <summary>
+        /// A copy of the crafting panel's recipe-list scrollbar, down the plate's right edge. Null when the
+        /// GUI has none - a mod that replaces the crafting panel - and the list then scrolls by wheel only.
+        /// </summary>
+        private static Scrollbar CloneScrollbar(InventoryGui gui, RectTransform plate, float height) {
+            if (gui.m_recipeListScroll == null) { return null; }
+
+            GameObject go = Object.Instantiate(gui.m_recipeListScroll.gameObject, plate, false);
+            go.name = "DA_ListScrollbar";
+            go.SetActive(true);
+            // Pointer-only, like the rest of the popup: no controller binding or selection to fight over.
+            foreach (UIGamePad pad in go.GetComponentsInChildren<UIGamePad>(includeInactive: true)) { Object.Destroy(pad); }
+
+            Scrollbar bar = go.GetComponent<Scrollbar>();
+            if (bar == null) {
+                Object.Destroy(go);
+                return null;
+            }
+            bar.onValueChanged.RemoveAllListeners();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            Navigation navigation = bar.navigation;
+            navigation.mode = Navigation.Mode.None;
+            bar.navigation = navigation;
+
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-PadX, -PadY);
+            rect.sizeDelta = new Vector2(ScrollbarWidth, height);
+            rect.localScale = Vector3.one;
+            return bar;
+        }
+
+        /// <summary>
+        /// The <paramref name="index"/>th row of a <see cref="ListPlate"/>: <paramref name="from"/> on the left,
+        /// <paramref name="to"/> on the right and <paramref name="between"/> centred between them. The slot's
+        /// lit frame spans the whole row. Either picture may be null, and is then left out.
+        /// </summary>
+        internal static T PairCell<T>(InventoryGui gui, RectTransform content, int index, float width, Sprite from, Sprite to, string between)
+            where T : FilterCell, new() {
+            T cell = NewCell<T>(gui, content, new Vector2(0f, -index * CellPitch), new Vector2(width, CellSize));
+            if (cell.Icon != null) {
+                RectTransform icon = cell.Icon.rectTransform;
+                // The size the icon has in a square cell, as IconCell shows it, whatever its anchors.
+                Vector2 size = Vector2.Scale(new Vector2(CellSize, CellSize), icon.anchorMax - icon.anchorMin) + icon.sizeDelta;
+                size = Vector2.Min(size, new Vector2(CellSize, CellSize));
+
+                GameObject product = Object.Instantiate(cell.Icon.gameObject, cell.Root.transform, false);
+                product.name = "icon_product";
+                // Drawn where the first icon is, under the lit frame rather than on top of it.
+                product.transform.SetSiblingIndex(icon.GetSiblingIndex() + 1);
+                cell.Second = product.GetComponent<Image>();
+
+                PinIcon(icon, size, 0f);
+                PinIcon(cell.Second.rectTransform, size, 1f);
+                cell.Icon.sprite = from;
+                cell.Icon.gameObject.SetActive(from != null);
+                cell.Second.sprite = to;
+                product.SetActive(to != null);
+            }
+            if (cell.Label != null) {
+                RectTransform label = cell.Label.rectTransform;
+                label.anchorMin = Vector2.zero;
+                label.anchorMax = Vector2.one;
+                label.pivot = new Vector2(0.5f, 0.5f);
+                label.offsetMin = new Vector2(CellSize, 0f);
+                label.offsetMax = new Vector2(-CellSize, 0f);
+                cell.Label.alignment = TextAlignmentOptions.Center;
+                cell.Label.text = between;
+                cell.Label.gameObject.SetActive(true);
+            }
+            return cell;
+        }
+
+        // Centres an icon in the square at one end of a row: side 0 is the left end, 1 the right.
+        private static void PinIcon(RectTransform icon, Vector2 size, float side) {
+            icon.anchorMin = new Vector2(side, 0.5f);
+            icon.anchorMax = new Vector2(side, 0.5f);
+            icon.pivot = new Vector2(0.5f, 0.5f);
+            icon.anchoredPosition = new Vector2(side == 0f ? CellSize * 0.5f : -CellSize * 0.5f, 0f);
+            icon.sizeDelta = size;
+        }
+
+        /// <summary>An item's inventory icon, or null for an item that has no icons to give.</summary>
+        internal static Sprite ItemIcon(ItemDrop item) {
+            ItemDrop.ItemData data = item != null ? item.m_itemData : null;
+            if (data == null || data.m_shared == null || data.m_shared.m_icons == null) { return null; }
+            return data.GetIcon();
+        }
+
+        /// <summary>
         /// A copy of the inventory grid's slot, stripped down the way MyLittleUI strips it for its filter:
         /// the icon stays, the orange queued-item frame becomes the lit state, the stack-count text is kept
         /// hidden for text cells to use as a label, and everything else goes. The slot already carries a
@@ -437,6 +623,7 @@ namespace DvergerAutomation {
             bool lit = state != CategoryState.Off;
             if (cell.Lit != null && cell.Lit.activeSelf != lit) { cell.Lit.SetActive(lit); }
             if (cell.Icon != null) { cell.Icon.color = state == CategoryState.On ? Color.white : OffColor; }
+            if (cell.Second != null) { cell.Second.color = state == CategoryState.On ? Color.white : OffColor; }
             if (cell.Label != null) { cell.Label.color = lit ? Color.white : OffColor; }
         }
     }

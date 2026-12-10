@@ -994,7 +994,7 @@ MonoBehaviour:
   m_targetNonPlayerBuilt: 1
   m_icon: {fileID: 0}
   m_name: $DA_hopper_name
-  m_description: 
+  m_description: $DA_hopper_desc
   m_enabled: 1
   m_category: 1
   m_usage: 0

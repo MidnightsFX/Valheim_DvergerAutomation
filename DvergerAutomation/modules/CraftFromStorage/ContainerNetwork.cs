@@ -93,9 +93,23 @@ namespace DvergerAutomation {
 
         private static bool Available => ValConfig.AutomationEnabled.Value && ValConfig.CraftFromStorageEnabled.Value;
 
+        // The registry's exclusion count when the hubs last relinked for it.
+        private static int exclusionsFollowed;
+
+        // A chest switched off for the AutoSorter leaves every pool before it is next read, rather than at
+        // the next scan tick, which could be half a minute of crafting out of it.
+        private static void FollowExclusions() {
+            if (exclusionsFollowed == StorageRegistry.ExclusionChanges) { return; }
+            exclusionsFollowed = StorageRegistry.ExclusionChanges;
+            foreach (AutomationHub hub in Hubs) {
+                if (hub != null) { hub.ScanIfChanged(); }
+            }
+        }
+
         /// <summary>Containers linked to the given crafting station (station-crafting pool). O(1) lookup.</summary>
         internal static List<Container> GetContainersForStation(CraftingStation station) {
             if (!Available) { return Empty; }
+            FollowExclusions();
             EnsureStationCache();
             if (station != null && StationToContainers.TryGetValue(station, out List<Container> list)) {
                 return list;
@@ -110,6 +124,7 @@ namespace DvergerAutomation {
         /// </summary>
         internal static List<Container> GetContainersNearPoint(Vector3 point) {
             if (!Available) { return Empty; }
+            FollowExclusions();
             if (nearPointFrame == Time.frameCount && nearPointPos == point) {
                 return NearPointResult;
             }

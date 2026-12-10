@@ -41,6 +41,8 @@ namespace DvergerAutomation {
             ChestMove = 5,
             // The Seeking Table fetching one particular item (StorageOps).
             TakeExact = 6,
+            // The switches on a chest's panel that keep the AutoSorter or Seeking Tables away (StorageExclusion).
+            SetExclusion = 7,
         }
 
         internal enum Status : byte {
@@ -315,6 +317,7 @@ namespace DvergerAutomation {
             GrinderOps.RegisterRpc(rpc);
             StorageOps.Register();
             SharedChestOps.Register();
+            StorageExclusion.Register();
             StorageReserve.Reset();
             SharedChestRequests.Reset();
             PlayerDelivery.Reset();

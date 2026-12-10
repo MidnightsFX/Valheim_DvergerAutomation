@@ -34,11 +34,13 @@
   <ItemGroup>
     <None Remove="embedded\automation" />
     <None Remove="Localizations\English.json" />
+    <None Remove="Localizations\Vietnamese.json" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="embedded\automation" />
     <EmbeddedResource Include="Localizations\English.json" />
+    <EmbeddedResource Include="Localizations\Vietnamese.json" />
   </ItemGroup>
 
   <ItemGroup>
