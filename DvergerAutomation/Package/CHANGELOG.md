@@ -1,3 +1,8 @@
+**0.13.1**
+- Fixes the Seeking Table's orb and beam, and the Autosorter's smoke, showing as solid white blocks alongside some other mods.
+- The Seeking Table's orb and beam now blend the way the game's own effects do.
+- Fixes the Autosorter's mount glowing at night, and showing the wrong colors on Mac and Vulkan.
+
 **0.13.0**
 - Chests, boats and carts can toggle autosorter and seeker access on and off
 - Updated the seeker table model slightly

@@ -57,7 +57,7 @@ public static class BuildGrinderPrefab {
     private const string MatDir = "Assets/Custom/Materials/Grinder";
     private const string MockMatDir = "Assets/Custom/Mocks/Materials";
     private const string MockTexDir = "Assets/Custom/Mocks/Images";
-    private const string PieceShader = "JVLmock_Custom/Piece";
+    private const string PieceShader = "JVLmock_Piece";
     // A mock material to copy the empty shell of; Jotunn swaps the whole material, so only the name counts.
     private const string MockShellPath = MockMatDir + "/JVLmock_surtlingcore.mat";
     // The smelter's chimney smoke, toned down, stands in for the dust a crusher throws up.

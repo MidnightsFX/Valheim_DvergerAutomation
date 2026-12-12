@@ -16,7 +16,7 @@ import colorsys, os, random, re, struct, sys, zlib, math
 RIP, UNITY = sys.argv[1], sys.argv[2]
 random.seed(20261010)
 
-MOCK_SHADER = "{fileID: 4800000, guid: 8397e7f42fd80a44ab95e11b67689489, type: 3}"  # JVLmock_Particles/Standard Unlit2
+MOCK_SHADER = "{fileID: 4800000, guid: 8397e7f42fd80a44ab95e11b67689489, type: 3}"  # JVLmock_Particle Standard Unlit
 GLOW_MOCK_GUID = "9633e8615c29f0b4a8c3b40838848129"                                   # JVLmock_glow.png
 RIP_GLOW_GUID = "38b77a51782b5a644ba62ac8741020ca"
 RIP_CINDER_GUID = "33a94b37e8d7f314a80f938b9776eab5"

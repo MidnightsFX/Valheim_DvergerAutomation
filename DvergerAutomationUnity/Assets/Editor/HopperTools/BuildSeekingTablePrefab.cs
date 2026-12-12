@@ -29,7 +29,7 @@ public static class BuildSeekingTablePrefab {
 
     private const string MatDir = "Assets/Custom/Materials/SeekingTable";
     private const string TexPrefix = MatDir + "/DvergrSeekingTable_";
-    private const string PieceShader = "JVLmock_Custom/Piece";
+    private const string PieceShader = "JVLmock_Piece";
 
     // The blue orb and its four streams, lifted from the Galdr table (scripts/unity/lift_seeking_effects.py).
     private const string OrbPath = "Assets/Custom/Effects/DA_SeekingOrb.prefab";

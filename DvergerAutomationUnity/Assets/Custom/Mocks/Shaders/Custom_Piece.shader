@@ -1,4 +1,6 @@
-Shader "JVLmock_Custom/Piece" {
+// Named for the game's shader file, not the shader: Jotunn finds a file name by its path in the game's bundles, but
+// a shader name among every loaded shader, where another mod's copy of the same name can win.
+Shader "JVLmock_Piece" {
 	Properties {
 		_Color ("Color", Vector) = (1,1,1,1)
 		_Cutoff ("Alpha Cutoff", Range(0, 1)) = 0

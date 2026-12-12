@@ -35,7 +35,7 @@ public static class BuildLighterPrefab {
 
     private const string TexDir = "Assets/Custom/Materials/Lighter";
     private const string TexPrefix = TexDir + "/DvergerLighter_";
-    private const string PieceShader = "JVLmock_Custom/Piece";
+    private const string PieceShader = "JVLmock_Piece";
 
     // The smelter's chimney smoke, made small: a wisp from each upward pipe while there is fuel to give.
     // Its cone has a 0.2m radius at full size, so each is scaled to its pipe's mouth.

@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 
 /// <summary>
@@ -11,9 +12,11 @@ using UnityEngine;
 /// </summary>
 public static class BuildAutomationBundle {
     private const string OutputDir = "AssetBundles/StandaloneWindows";
+    private const string MockPrefix = "JVLmock_";
 
     [MenuItem("DvergerAutomation/Build Asset Bundle")]
     public static void Build() {
+        CheckShaders();
         Directory.CreateDirectory(OutputDir);
         AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(OutputDir, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows);
         if (manifest == null) {
@@ -22,6 +25,23 @@ public static class BuildAutomationBundle {
         }
         foreach (string bundle in manifest.GetAllAssetBundles()) {
             Debug.Log("[Bundle] built " + Path.Combine(OutputDir, bundle));
+        }
+    }
+
+    // A real shader in the bundle is compiled for Windows' Direct3D only: it looks right here and wrong on a Mac or
+    // under Vulkan. Every material has to use a placeholder, which the mod swaps for the game's own shader.
+    private static void CheckShaders() {
+        foreach (string bundle in AssetDatabase.GetAllAssetBundleNames()) {
+            foreach (string path in AssetDatabase.GetAssetPathsFromAssetBundle(bundle)) {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) { continue; }
+                foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>(true)) {
+                    foreach (Material material in renderer.sharedMaterials) {
+                        if (material == null || material.name.StartsWith(MockPrefix) || material.shader.name.StartsWith(MockPrefix)) { continue; }
+                        throw new BuildFailedException($"[Bundle] {path}: '{renderer.name}' uses {material.name}, whose shader '{material.shader.name}' is not a {MockPrefix} placeholder.");
+                    }
+                }
+            }
         }
     }
 }

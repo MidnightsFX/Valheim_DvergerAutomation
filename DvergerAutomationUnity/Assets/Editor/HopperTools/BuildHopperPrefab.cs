@@ -24,7 +24,7 @@ public static class BuildHopperPrefab {
     private const string BundleName = "automation";
 
     private const string TexDir = "Assets/Custom/Materials/ForgeHopper";
-    private const string PieceShader = "JVLmock_Custom/Piece";
+    private const string PieceShader = "JVLmock_Piece";
     private const string CoreMockPath = "Assets/Custom/Mocks/Materials/JVLmock_surtlingcore.mat";
 
     // Substance Painter texture sets, named after the FBX materials they were painted onto.

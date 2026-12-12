@@ -1,4 +1,6 @@
-Shader "JVLmock_Particles/Standard Unlit2" {
+// Named for the game's shader file, not the shader: Jotunn finds a file name by its path in the game's bundles, but
+// a shader name among every loaded shader, where another mod's copy of the same name can win.
+Shader "JVLmock_Particle Standard Unlit" {
 	Properties {
 		_MainTex ("Albedo", 2D) = "white" {}
 		_Color ("Color", Vector) = (1,1,1,1)
