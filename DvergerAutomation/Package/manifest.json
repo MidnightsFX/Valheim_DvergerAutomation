@@ -6,6 +6,6 @@
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "ValheimModding-Jotunn-2.30.3",
-    "MidnightMods-ItemFavoriteFramework-1.0.0"
+    "MidnightMods-ItemFavoriteFramework-1.1.0"
   ]
 }
