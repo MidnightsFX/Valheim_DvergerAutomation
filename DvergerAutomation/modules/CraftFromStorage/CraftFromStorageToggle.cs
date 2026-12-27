@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace DvergerAutomation {
     /// <summary>
     /// The in-panel switch for "spend out of the AutoSorter's linked chests", shown on every crafting
-    /// grid the mod feeds: the vanilla crafting panel (one panel for both the Craft and Upgrade tabs)
-    /// and, when Epic Loot is installed, the enchanting table window.
+    /// grid the mod feeds: the vanilla crafting panel (one panel for both the Craft and Upgrade tabs),
+    /// the enchanting table window when Epic Loot is installed, and any window another mod asks for it in.
     ///
     /// Purely a front end for <see cref="ValConfig.CraftFromStorageEnabled"/>, which is a client-side
     /// BepInEx entry: the pool is read locally by whoever is crafting, so switching it off changes
@@ -164,17 +164,27 @@ namespace DvergerAutomation {
             Attach(panel.transform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(6f, -24f));
         }
 
+        /// <summary>
+        /// Adds the switch to another mod's window, or finds the one it has. Where it goes is for that mod to
+        /// say: until then it is in the middle.
+        /// </summary>
+        internal static GameObject AttachTo(Transform parent) {
+            if (parent == null) { return null; }
+            Vector2 middle = new Vector2(0.5f, 0.5f);
+            return Attach(parent, middle, middle, Vector2.zero);
+        }
+
         // ---- construction ------------------------------------------------------
 
-        private static void Attach(Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position) {
+        private static GameObject Attach(Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position) {
             Transform existing = parent.Find(ObjectName);
             if (existing != null) {
                 Refresh(existing.gameObject);
-                return;
+                return existing.gameObject;
             }
 
             GameObject go = Build(parent);
-            if (go == null) { return; }
+            if (go == null) { return null; }
 
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.anchorMin = anchor;
@@ -186,6 +196,7 @@ namespace DvergerAutomation {
 
             Instances.Add(go);
             Refresh(go);
+            return go;
         }
 
         /// <summary>

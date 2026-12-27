@@ -1,3 +1,6 @@
+**0.14.0**
+- Other mods can now read and use what is in the chests an Autosorter links.
+
 **0.13.2**
 - The Autosorter now gives off a clearly visible plume of smoke while it has a core in it.
 

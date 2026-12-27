@@ -83,6 +83,16 @@ namespace DvergerAutomation {
             return total;
         }
 
+        /// <summary>Adds everything held here to counts by name, as <see cref="Count"/> would each.</summary>
+        internal static void AddTo(Dictionary<string, int> counts) {
+            foreach (Entry entry in Entries) {
+                string name = entry.Item.m_shared.m_name;
+                if (!ItemIdentity.Matches(entry.Item, name, -1)) { continue; }
+                counts.TryGetValue(name, out int held);
+                counts[name] = held + entry.Item.m_stack;
+            }
+        }
+
         /// <summary>Spends up to <paramref name="amount"/> of a material held here and returns how many it was.</summary>
         internal static int Spend(string name, int amount, int quality) {
             int spent = 0;

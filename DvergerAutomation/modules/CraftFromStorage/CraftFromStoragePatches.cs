@@ -88,6 +88,15 @@ namespace DvergerAutomation {
         }
 
         /// <summary>
+        /// Pays with the pool: what was fetched for this action first - it has already left its chest - then
+        /// the chests this client owns.
+        /// </summary>
+        internal static void Spend(List<Container> pool, string name, int amount, int itemQuality) {
+            int rest = amount - StorageReserve.Spend(name, amount, itemQuality);
+            if (rest > 0) { RemoveFromContainers(pool, name, rest, itemQuality); }
+        }
+
+        /// <summary>
         /// What the pool can put towards an ingredient: the stock of every linked chest, plus whatever
         /// has already been fetched out of them for the action in hand. Without the second half an
         /// ingredient would read as missing in the moment between leaving its chest and being spent.
@@ -402,10 +411,7 @@ namespace DvergerAutomation {
 
             CraftingStation station = __instance.GetCurrentCraftingStation();
             foreach (KeyValuePair<string, int> shortfall in CraftFromStoragePatches.Shortfalls(__instance, requirements, station, qualityLevel, itemQuality, multiplier)) {
-                // What was fetched for this action first - it has already left its chest - then the chests
-                // this client owns.
-                int rest = shortfall.Value - StorageReserve.Spend(shortfall.Key, shortfall.Value, itemQuality);
-                if (rest > 0) { CraftFromStoragePatches.RemoveFromContainers(pool, shortfall.Key, rest, itemQuality); }
+                CraftFromStoragePatches.Spend(pool, shortfall.Key, shortfall.Value, itemQuality);
             }
             // Returns void: vanilla then removes the remainder (what the player actually holds) normally.
         }

@@ -131,8 +131,7 @@ namespace DvergerAutomation {
             NearPointResult.Clear();
             NearPointSeen.Clear();
             foreach (AutomationHub hub in Hubs) {
-                if (hub == null || hub.IsDormant) { continue; }
-                if (Vector3.Distance(hub.transform.position, point) > hub.EffectiveRadius) { continue; }
+                if (!Covers(hub, point)) { continue; }
                 foreach (Container container in hub.LinkedContainers) {
                     if (container != null && NearPointSeen.Add(container)) { NearPointResult.Add(container); }
                 }
@@ -140,6 +139,44 @@ namespace DvergerAutomation {
             nearPointFrame = Time.frameCount;
             nearPointPos = point;
             return NearPointResult;
+        }
+
+        private static bool Covers(AutomationHub hub, Vector3 point) {
+            return hub != null && !hub.IsDormant && Vector3.Distance(hub.transform.position, point) <= hub.EffectiveRadius;
+        }
+
+        // ---- for other mods (see APIReceiver) -------------------------------------
+        // These hand out lists of their own: the pools above are cached, reused, and keep the item counts keyed on them.
+
+        internal static List<AutomationHub> LoadedHubs() => Hubs.FindAll(hub => hub != null);
+
+        internal static List<AutomationHub> HubsCovering(Vector3 point) => Hubs.FindAll(hub => Covers(hub, point));
+
+        /// <summary>The containers these hubs link, each once, in the order crafting spends from them.</summary>
+        internal static List<Container> ContainersOf(IEnumerable<AutomationHub> hubs) {
+            List<Container> result = new List<Container>();
+            if (!Available) { return result; }
+            FollowExclusions();
+            HashSet<Container> seen = new HashSet<Container>();
+            foreach (AutomationHub hub in hubs) {
+                foreach (Container container in hub.LinkedContainers) {
+                    if (container != null && seen.Add(container)) { result.Add(container); }
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Those of a list another mod may have kept for a while, or put together itself, that a hub still links, each once.
+        /// </summary>
+        internal static List<Container> StillLinked(List<Container> containers) {
+            List<Container> result = new List<Container>();
+            if (containers == null) { return result; }
+            HashSet<Container> linked = new HashSet<Container>(ContainersOf(LoadedHubs()));
+            foreach (Container container in containers) {
+                if (linked.Remove(container)) { result.Add(container); }
+            }
+            return result;
         }
 
         /// <summary>
@@ -158,6 +195,11 @@ namespace DvergerAutomation {
         /// </summary>
         internal static int CountInPool(List<Container> pool, string name) {
             return AllCounts.Count(pool, name);
+        }
+
+        /// <summary><see cref="CountInPool"/> for every item there is. Only good until the next count: copy it to keep it.</summary>
+        internal static IDictionary<string, int> CountAllInPool(List<Container> pool) {
+            return AllCounts.All(pool);
         }
 
         /// <summary>
@@ -197,12 +239,16 @@ namespace DvergerAutomation {
 
             internal int Count(List<Container> pool, string name) {
                 if (pool == null || pool.Count == 0) { return 0; }
+                return All(pool).TryGetValue(name, out int total) ? total : 0;
+            }
+
+            internal Dictionary<string, int> All(List<Container> pool) {
                 if (frame != Time.frameCount || !ReferenceEquals(this.pool, pool)) {
                     if (!Current(pool)) { Build(pool); }
                     frame = Time.frameCount;
                     this.pool = pool;
                 }
-                return counts.TryGetValue(name, out int total) ? total : 0;
+                return counts;
             }
 
             private int Stamp(Container container) {

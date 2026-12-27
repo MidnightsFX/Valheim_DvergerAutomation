@@ -239,6 +239,11 @@ the deposit buttons respect the items you mark with it:
 Item Favorite Framework is optional: mod managers install it alongside Dvergr Automation, but without it everything
 works as before.
 
+### For other mods
+
+Other mods can read and spend what an Autosorter's chests hold, for one Autosorter or for all of them that cover a point:
+see [the API](https://github.com/MidnightsFX/Valheim_DvergerAutomation/tree/master/DvergerAutomation/API).
+
 ## Installation (manual)
 
 1. Install [BepInEx](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) and
